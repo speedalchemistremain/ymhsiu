@@ -1,0 +1,122 @@
+{
+  "entities": {
+    "Deal": {
+      "title": "Deal",
+      "description": "Saved financial deal modeling and Plan-Fact scenario for B2B KAM accounts",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique deal identifier" },
+        "title": { "type": "string", "description": "Deal title or contract name" },
+        "clientName": { "type": "string", "description": "Client or counterparty name" },
+        "currencyCode": { "type": "string", "description": "Base ISO currency code" },
+        "dealValue": { "type": "number", "description": "Total contract value" },
+        "interestRatePct": { "type": "number", "description": "Annual financing rate %" },
+        "tenureMonths": { "type": "integer", "description": "Contract tenure in months" },
+        "frequency": {
+          "type": "string",
+          "enum": ["WEEKLY", "BIWEEKLY", "MONTHLY", "QUARTERLY", "ANNUALLY"],
+          "description": "Payment frequency enum name"
+        },
+        "periodicPayment": { "type": "number", "description": "Periodic installment amount" },
+        "ltv": { "type": "number", "description": "Customer lifetime value" },
+        "ltvCacRatio": { "type": "number", "description": "LTV to CAC ratio" },
+        "marginPct": { "type": "number", "description": "Gross or Net-Net margin %" },
+        "markupPct": { "type": "number", "description": "Markup %" },
+        "roiPct": { "type": "number", "description": "Contract ROI %" },
+        "paybackMonths": { "type": "number", "description": "Payback duration in months" },
+        "updatedAt": { "type": "integer", "description": "Last modified epoch milliseconds" },
+        "createdBy": { "type": "string", "description": "Authenticated owner Firebase UID" },
+        "hasPlanFactData": { "type": "boolean", "description": "Whether Plan-Fact variance data is attached" },
+        "planFactPlanPrice": { "type": "number" },
+        "planFactPlanVolume": { "type": "integer" },
+        "planFactPlanCost": { "type": "number" },
+        "planFactPlanDays": { "type": "integer" },
+        "planFactActualPrice": { "type": "number" },
+        "planFactActualVolume": { "type": "integer" },
+        "planFactActualCost": { "type": "number" },
+        "planFactActualDays": { "type": "integer" },
+        "planFactActualPenalties": { "type": "number" },
+        "planFactCapitalRate": { "type": "number" },
+        "planFactActualFields": { "type": "integer" },
+        "planFactPlanIsNpvAdjusted": { "type": "boolean" },
+        "hasDealTermsSnapshot": { "type": "boolean", "description": "Whether original Deal Desk unit terms snapshot is attached" },
+        "approvalStatus": { "type": "string", "enum": ["DRAFT", "PENDING_APPROVAL", "APPROVED", "REJECTED"] },
+        "dealSellingPrice": { "type": "number" },
+        "dealNominalSellingPriceBeforeNpv": { "type": "number" },
+        "dealIsNpvAdjusted": { "type": "boolean" },
+        "dealCostPrice": { "type": "number" },
+        "dealVolumeUnits": { "type": "integer" },
+        "dealOnInvoiceDiscountPct": { "type": "number" },
+        "dealOffInvoiceBonusPct": { "type": "number" },
+        "dealLogisticsCostPerUnit": { "type": "number" },
+        "dealPaymentTermsDays": { "type": "integer" },
+        "dealFinancingAnnualRatePct": { "type": "number" },
+        "hasFinancingSnapshot": { "type": "boolean", "description": "Whether standalone bank loan financing snapshot is attached" },
+        "financingPrincipal": { "type": "number", "description": "Standalone bank loan principal amount" },
+        "financingDownPayment": { "type": "number", "description": "Loan down payment amount" },
+        "financingScheme": { "type": "string", "enum": ["ANNUITY", "DIFFERENTIATED"] },
+        "financingIsGraceEnabled": { "type": "boolean" },
+        "financingGraceTenureMonths": { "type": "integer" },
+        "financingGraceInterestRatePct": { "type": "number" },
+        "financingPostGraceInterestRatePct": { "type": "number" },
+        "financingHasPostGraceRate": { "type": "boolean" },
+        "financingCustomPayment": { "type": "number" },
+        "hasPnlSnapshot": { "type": "boolean", "description": "Whether standalone P&L & ROI snapshot is attached" },
+        "pnlRevenue": { "type": "number" },
+        "pnlCogs": { "type": "number" },
+        "pnlOpex": { "type": "number" },
+        "pnlInvestment": { "type": "number" },
+        "pnlDurationMonths": { "type": "number" },
+        "pnlFixedCosts": { "type": "number" },
+        "pnlUnitPrice": { "type": "number" },
+        "pnlUnitCost": { "type": "number" }
+      },
+      "required": [
+        "id", "title", "clientName", "currencyCode", "dealValue", "interestRatePct",
+        "tenureMonths", "frequency", "periodicPayment", "ltv", "ltvCacRatio",
+        "marginPct", "markupPct", "roiPct", "paybackMonths", "updatedAt", "createdBy",
+        "hasPlanFactData", "planFactPlanPrice", "planFactPlanVolume", "planFactPlanCost",
+        "planFactPlanDays", "planFactActualPrice", "planFactActualVolume", "planFactActualCost",
+        "planFactActualDays", "planFactActualPenalties", "planFactCapitalRate"
+      ]
+    },
+    "ClientProfile": {
+      "title": "ClientProfile",
+      "description": "B2B client negotiation profile with agreed terms, rebates, past deals, and round history",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique client profile identifier" },
+        "createdBy": { "type": "string", "description": "Authenticated owner Firebase UID" },
+        "name": { "type": "string", "description": "Counterparty or retail chain name" },
+        "industry": { "type": "string", "description": "Industry vertical" },
+        "creditLimit": { "type": "number", "description": "Approved credit limit in standard currency" },
+        "agreedPaymentTermsDays": { "type": "integer", "description": "Standard payment deferral in days" },
+        "standardCurrency": { "type": "string", "description": "ISO currency code" },
+        "standardOnInvoiceDiscountPct": { "type": "number", "description": "Standard front discount %" },
+        "maxAllowedDiscountPct": { "type": "number", "description": "Maximum allowed discount %" },
+        "standardOffInvoiceBonusPct": { "type": "number", "description": "Standard retro bonus %" },
+        "annualVolumeRebatePct": { "type": "number", "description": "Annual volume rebate %" },
+        "notes": { "type": "string", "description": "Account negotiation notes" },
+        "updatedAt": { "type": "integer", "description": "Last modified epoch milliseconds" },
+        "pastDeals": { "type": "array", "description": "Bounded list of historical client deal summaries" },
+        "negotiationHistory": { "type": "array", "description": "Bounded list of negotiation rounds" }
+      },
+      "required": [
+        "id", "createdBy", "name", "industry", "creditLimit", "agreedPaymentTermsDays",
+        "standardCurrency", "standardOnInvoiceDiscountPct", "maxAllowedDiscountPct",
+        "standardOffInvoiceBonusPct", "annualVolumeRebatePct", "notes", "updatedAt",
+        "pastDeals", "negotiationHistory"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/deals/{dealId}": {
+      "schema": "#/entities/Deal",
+      "description": "User private saved financial deal models and Plan-Fact scenarios"
+    },
+    "/users/{userId}/clients/{clientId}": {
+      "schema": "#/entities/ClientProfile",
+      "description": "User private B2B client negotiation profiles and negotiation history"
+    }
+  }
+}

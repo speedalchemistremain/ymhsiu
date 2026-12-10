@@ -1,0 +1,220 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny for all unspecified paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isFiniteNumber(v) {
+      return v is number;
+    }
+
+    function isValidFrequency(freq) {
+      return freq in ['WEEKLY', 'BIWEEKLY', 'MONTHLY', 'QUARTERLY', 'ANNUALLY'];
+    }
+
+    function optRange(data, key, minVal, maxVal) {
+      return !(key in data) || (data[key] is number && data[key] >= minVal && data[key] <= maxVal);
+    }
+
+    function optNonNeg(data, key) {
+      return data.get(key, 0) >= 0;
+    }
+
+    function optNonNegInt(data, key) {
+      return !(key in data) || (data[key] is int && data[key] >= 0);
+    }
+
+    function isValidDealKeys(data) {
+      return data.keys().hasOnly([
+               'id', 'title', 'clientName', 'currencyCode', 'dealValue',
+               'interestRatePct', 'tenureMonths', 'frequency', 'periodicPayment',
+               'ltv', 'ltvCacRatio', 'marginPct', 'markupPct', 'roiPct',
+               'paybackMonths', 'updatedAt', 'createdBy',
+               'hasPlanFactData', 'planFactPlanPrice', 'planFactPlanVolume',
+               'planFactPlanCost', 'planFactPlanDays', 'planFactActualPrice',
+               'planFactActualVolume', 'planFactActualCost', 'planFactActualDays',
+               'planFactActualPenalties', 'planFactCapitalRate',
+               'planFactActualFields', 'planFactPlanIsNpvAdjusted',
+               'hasDealTermsSnapshot', 'approvalStatus', 'dealSellingPrice',
+               'dealNominalSellingPriceBeforeNpv', 'dealIsNpvAdjusted',
+               'dealCostPrice', 'dealVolumeUnits', 'dealOnInvoiceDiscountPct',
+               'dealOffInvoiceBonusPct', 'dealLogisticsCostPerUnit',
+               'dealPaymentTermsDays', 'dealFinancingAnnualRatePct',
+               'hasFinancingSnapshot', 'financingPrincipal',
+               'financingDownPayment', 'financingScheme', 'financingIsGraceEnabled',
+               'financingGraceTenureMonths', 'financingGraceInterestRatePct',
+               'financingPostGraceInterestRatePct', 'financingCustomPayment', 'financingHasPostGraceRate', 'financingCustomGracePayment',
+               'hasPnlSnapshot', 'pnlRevenue', 'pnlCogs', 'pnlOpex',
+               'pnlInvestment', 'pnlDurationMonths', 'pnlFixedCosts',
+               'pnlUnitPrice', 'pnlUnitCost'
+             ]);
+    }
+
+    function isValidDealCore(data, userId, dealId) {
+      return data.id == dealId &&
+             data.createdBy == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 150 &&
+             data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 150 &&
+             data.currencyCode is string && data.currencyCode.size() >= 1 && data.currencyCode.size() <= 10 &&
+             data.dealValue >= 0 &&
+             data.interestRatePct >= 0 && data.interestRatePct <= 1000 &&
+             data.tenureMonths is int && data.tenureMonths >= 1 && data.tenureMonths <= 600 &&
+             data.frequency in ['WEEKLY', 'BIWEEKLY', 'MONTHLY', 'QUARTERLY', 'ANNUALLY'] &&
+             data.periodicPayment >= 0 &&
+             data.ltv >= 0 &&
+             data.ltvCacRatio >= 0 &&
+             data.marginPct is number &&
+             data.markupPct is number &&
+             data.roiPct is number &&
+             data.paybackMonths >= 0 &&
+             data.updatedAt is int && data.updatedAt >= 0;
+    }
+
+    function isValidDealPlanFact(data) {
+      return data.hasPlanFactData is bool &&
+             data.planFactPlanPrice is number &&
+             data.planFactPlanVolume is int && data.planFactPlanVolume >= 0 &&
+             data.planFactPlanCost >= 0 &&
+             data.planFactPlanDays is int && data.planFactPlanDays >= 0 &&
+             data.planFactActualPrice is number &&
+             data.planFactActualVolume is int && data.planFactActualVolume >= 0 &&
+             data.planFactActualCost >= 0 &&
+             data.planFactActualDays is int && data.planFactActualDays >= 0 &&
+             data.planFactActualPenalties >= 0 &&
+             data.planFactCapitalRate >= 0 &&
+             optNonNegInt(data, 'planFactActualFields') && data.get('planFactActualFields', 0) <= 31 &&
+             data.get('planFactPlanIsNpvAdjusted', false) is bool;
+    }
+
+    function isValidDealTermsSnap(data) {
+      return data.get('hasDealTermsSnapshot', false) is bool &&
+             data.get('approvalStatus', 'DRAFT') in ['DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'REJECTED'] &&
+             optNonNeg(data, 'dealSellingPrice') &&
+             optNonNeg(data, 'dealNominalSellingPriceBeforeNpv') &&
+             data.get('dealIsNpvAdjusted', false) is bool &&
+             optNonNeg(data, 'dealCostPrice') &&
+             optNonNegInt(data, 'dealVolumeUnits') &&
+             optRange(data, 'dealOnInvoiceDiscountPct', 0, 100) &&
+             optRange(data, 'dealOffInvoiceBonusPct', 0, 100) &&
+             optNonNeg(data, 'dealLogisticsCostPerUnit') &&
+             optNonNegInt(data, 'dealPaymentTermsDays') &&
+             optNonNeg(data, 'dealFinancingAnnualRatePct');
+    }
+
+    function isValidDealFinAndPnlSnap(data) {
+      return data.get('hasFinancingSnapshot', false) is bool &&
+             optNonNeg(data, 'financingPrincipal') &&
+             optNonNeg(data, 'financingDownPayment') &&
+             data.get('financingScheme', 'ANNUITY') in ['ANNUITY', 'DIFFERENTIATED'] &&
+             data.get('financingIsGraceEnabled', false) is bool &&
+             optNonNegInt(data, 'financingGraceTenureMonths') &&
+             optNonNeg(data, 'financingGraceInterestRatePct') &&
+             optNonNeg(data, 'financingPostGraceInterestRatePct') &&
+             data.get('financingHasPostGraceRate', false) is bool &&
+             optNonNeg(data, 'financingCustomPayment') &&
+             optNonNeg(data, 'financingCustomGracePayment') &&
+             data.get('hasPnlSnapshot', false) is bool &&
+             data.get('pnlRevenue', 0) is number &&
+             optNonNeg(data, 'pnlCogs') &&
+             optNonNeg(data, 'pnlOpex') &&
+             optNonNeg(data, 'pnlInvestment') &&
+             optNonNeg(data, 'pnlDurationMonths') &&
+             optNonNeg(data, 'pnlFixedCosts') &&
+             data.get('pnlUnitPrice', 0) is number &&
+             optNonNeg(data, 'pnlUnitCost');
+    }
+
+    function isValidClientProfile(data, userId, clientId) {
+      return data.keys().hasAll([
+               'id', 'createdBy', 'name', 'industry', 'creditLimit',
+               'agreedPaymentTermsDays', 'standardCurrency',
+               'standardOnInvoiceDiscountPct', 'maxAllowedDiscountPct',
+               'standardOffInvoiceBonusPct', 'annualVolumeRebatePct',
+               'notes', 'updatedAt', 'pastDeals', 'negotiationHistory'
+             ]) &&
+             data.keys().hasOnly([
+               'id', 'createdBy', 'name', 'industry', 'creditLimit',
+               'agreedPaymentTermsDays', 'standardCurrency',
+               'standardOnInvoiceDiscountPct', 'maxAllowedDiscountPct',
+               'standardOffInvoiceBonusPct', 'annualVolumeRebatePct',
+               'notes', 'updatedAt', 'pastDeals', 'negotiationHistory'
+             ]) &&
+             data.id == clientId &&
+             isValidId(data.id) &&
+             data.createdBy == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 150 &&
+             data.industry is string && data.industry.size() <= 150 &&
+             isFiniteNumber(data.creditLimit) && data.creditLimit >= 0 && data.creditLimit <= 1000000000000 &&
+             data.agreedPaymentTermsDays is int && data.agreedPaymentTermsDays >= 0 && data.agreedPaymentTermsDays <= 3650 &&
+             data.standardCurrency is string && data.standardCurrency.size() >= 1 && data.standardCurrency.size() <= 10 &&
+             isFiniteNumber(data.standardOnInvoiceDiscountPct) && data.standardOnInvoiceDiscountPct >= 0 && data.standardOnInvoiceDiscountPct <= 100 &&
+             isFiniteNumber(data.maxAllowedDiscountPct) && data.maxAllowedDiscountPct >= 0 && data.maxAllowedDiscountPct <= 100 &&
+             isFiniteNumber(data.standardOffInvoiceBonusPct) && data.standardOffInvoiceBonusPct >= 0 && data.standardOffInvoiceBonusPct <= 100 &&
+             isFiniteNumber(data.annualVolumeRebatePct) && data.annualVolumeRebatePct >= 0 && data.annualVolumeRebatePct <= 100 &&
+             data.notes is string && data.notes.size() <= 2000 &&
+             data.updatedAt is int && data.updatedAt >= 0 &&
+             data.pastDeals is list && data.pastDeals.size() <= 50 && (data.pastDeals.size() == 0 || data.pastDeals[0] is map) &&
+             data.negotiationHistory is list && data.negotiationHistory.size() <= 100 && (data.negotiationHistory.size() == 0 || data.negotiationHistory[0] is map);
+    }
+
+    // User deals: strictly private to the authenticated owner with full schema validation
+    match /users/{userId}/deals/{dealId} {
+      allow get: if isOwner(userId) && isValidId(dealId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(dealId) &&
+                       isValidDealKeys(request.resource.data) &&
+                       isValidDealCore(request.resource.data, userId, dealId) &&
+                       isValidDealPlanFact(request.resource.data) &&
+                       isValidDealTermsSnap(request.resource.data) &&
+                       isValidDealFinAndPnlSnap(request.resource.data);
+      allow update: if isOwner(userId) &&
+                       isValidId(dealId) &&
+                       isValidDealKeys(request.resource.data) &&
+                       isValidDealCore(request.resource.data, userId, dealId) &&
+                       isValidDealPlanFact(request.resource.data) &&
+                       isValidDealTermsSnap(request.resource.data) &&
+                       isValidDealFinAndPnlSnap(request.resource.data) &&
+                       request.resource.data.createdBy == existing().createdBy &&
+                       request.resource.data.id == existing().id;
+      allow delete: if isOwner(userId) && isValidId(dealId);
+    }
+
+    // User B2B client negotiation profiles: strictly private to the authenticated owner
+    match /users/{userId}/clients/{clientId} {
+      allow get: if isOwner(userId) && isValidId(clientId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(clientId) &&
+                       isValidClientProfile(incoming(), userId, clientId);
+      allow update: if isOwner(userId) &&
+                       isValidId(clientId) &&
+                       isValidClientProfile(incoming(), userId, clientId) &&
+                       incoming().createdBy == existing().createdBy &&
+                       incoming().id == existing().id;
+      allow delete: if isOwner(userId) && isValidId(clientId);
+    }
+  }
+}
